@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Amazon Ads 授权回调</title>
+    <style>
+      :root {
+        --ink: #17231c;
+        --muted: #5f6e65;
+        --line: #dce6df;
+        --paper: #ffffff;
+        --canvas: #f2f6f2;
+        --green: #19733e;
+        --green-soft: #e8f6ed;
+        --amber-soft: #fff5df;
+        --amber: #9a6416;
+        --red: #a73734;
+        --red-soft: #fff0ee;
+        --mono: "Cascadia Code", Consolas, monospace;
+        --sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 32px 16px;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 100% 0, rgba(184, 233, 195, 0.45), transparent 26rem),
+          var(--canvas);
+        font-family: var(--sans);
+      }
+
+      main {
+        width: min(760px, 100%);
+        margin: 40px auto 0;
+        padding: clamp(24px, 5vw, 46px);
+        border: 1px solid rgba(23, 35, 28, 0.1);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 24px 70px rgba(30, 53, 37, 0.08);
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--green);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Georgia, serif;
+        font-size: clamp(34px, 6vw, 52px);
+        font-weight: 500;
+        letter-spacing: -0.035em;
+      }
+
+      p {
+        color: #35443a;
+        font-size: 14px;
+        line-height: 1.75;
+      }
+
+      .card {
+        margin-top: 24px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #f8fbf8;
+      }
+
+      .code {
+        margin: 0;
+        padding: 12px;
+        overflow-wrap: anywhere;
+        border: 1px solid #d3e0d6;
+        border-radius: 9px;
+        color: #0d552a;
+        background: #eef7f0;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.6;
+        user-select: all;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        margin-top: 14px;
+        padding: 10px 16px;
+        border: 1px solid transparent;
+        border-radius: 11px;
+        color: white;
+        background: var(--green);
+        font: 700 13px/1 var(--sans);
+        cursor: pointer;
+      }
+
+      .button:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+
+      .warning {
+        margin-top: 18px;
+        padding: 13px 15px;
+        border: 1px solid #edd29f;
+        border-radius: 12px;
+        color: #694815;
+        background: var(--amber-soft);
+        font-size: 12px;
+        line-height: 1.65;
+      }
+
+      .error {
+        margin-top: 18px;
+        padding: 13px 15px;
+        border: 1px solid #f0d0cc;
+        border-radius: 12px;
+        color: #873c38;
+        background: var(--red-soft);
+        font-size: 12px;
+        line-height: 1.65;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">AMAZON ADS OAUTH CALLBACK</p>
+      <h1>授权回调已收到</h1>
+      <p>
+        这是 Amazon 授权完成后的静态回调页。下面显示的是一次性授权码，
+        请复制后发送给当前 Codex 任务继续换取 refresh token。
+      </p>
+
+      <section id="successPanel" class="card hidden">
+        <strong>Authorization code</strong>
+        <p id="authCode" class="code"></p>
+        <button id="copyButton" class="button" type="button">复制授权码</button>
+      </section>
+
+      <section id="errorPanel" class="error hidden"></section>
+
+      <div class="warning">
+        不要把这个页面的完整网址分享到公开渠道。授权码是一次性且短时有效的凭证。
+      </div>
+    </main>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code") || "";
+      const error = params.get("error") || "";
+      const errorDescription = params.get("error_description") || "";
+      const successPanel = document.getElementById("successPanel");
+      const errorPanel = document.getElementById("errorPanel");
+
+      if (code) {
+        document.getElementById("authCode").textContent = code;
+        successPanel.classList.remove("hidden");
+      } else if (error) {
+        errorPanel.textContent = "Amazon 授权失败：" + error + (errorDescription ? " - " + errorDescription : "");
+        errorPanel.classList.remove("hidden");
+      } else {
+        errorPanel.textContent = "没有收到授权码。请从正确的授权链接重新发起。";
+        errorPanel.classList.remove("hidden");
+      }
+
+      const copyButton = document.getElementById("copyButton");
+      if (copyButton && navigator.clipboard) {
+        copyButton.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(code);
+          copyButton.textContent = "已复制";
+          copyButton.disabled = true;
+        });
+      } else if (copyButton) {
+        copyButton.hidden = true;
+      }
+    </script>
+  </body>
+</html>
